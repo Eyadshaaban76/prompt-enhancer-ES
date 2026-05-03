@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Prompt Enhancer — by Eyad Shaaban</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #060912;
+      --surface: #0d1525;
+      --border: rgba(99,179,237,0.12);
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --accent3: #34d399;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --glow: rgba(56,189,248,0.15);
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Glowing orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 {
+      width: 400px; height: 400px;
+      background: rgba(56,189,248,0.07);
+      top: -100px; left: -100px;
+      animation: drift 8s ease-in-out infinite alternate;
+    }
+    .orb-2 {
+      width: 300px; height: 300px;
+      background: rgba(129,140,248,0.07);
+      bottom: -80px; right: -80px;
+      animation: drift 10s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes drift {
+      from { transform: translate(0,0); }
+      to { transform: translate(30px, 30px); }
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: slideDown 0.8s ease both;
+    }
+
+    @keyframes slideDown {
+      from { opacity:0; transform: translateY(-20px); }
+      to { opacity:1; transform: translateY(0); }
+    }
+
+    .logo-tag {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--accent);
+      text-transform: uppercase;
+      background: rgba(56,189,248,0.08);
+      border: 1px solid rgba(56,189,248,0.2);
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #e2e8f0 0%, var(--accent) 50%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 400;
+    }
+
+    /* Steps */
+    .steps-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 40px;
+      animation: fadeUp 0.8s 0.2s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform: translateY(16px); }
+      to { opacity:1; transform: translateY(0); }
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-dot {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      transition: all 0.3s;
+    }
+
+    .step-dot.active {
+      border-color: var(--accent);
+      background: rgba(56,189,248,0.1);
+      color: var(--accent);
+      box-shadow: 0 0 12px rgba(56,189,248,0.3);
+    }
+
+    .step-dot.done {
+      border-color: var(--accent3);
+      background: rgba(52,211,153,0.1);
+      color: var(--accent3);
+    }
+
+    .step-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .step-label.active { color: var(--accent); }
+    .step-label.done { color: var(--accent3); }
+
+    .step-line {
+      width: 40px; height: 1px;
+      background: var(--border);
+      margin: 0 8px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 16px;
+      animation: fadeUp 0.8s 0.3s ease both;
+      transition: border-color 0.3s;
+    }
+
+    .card:hover {
+      border-color: rgba(99,179,237,0.22);
+    }
+
+    .card-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-label::before {
+      content: '';
+      width: 3px; height: 14px;
+      background: var(--accent);
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.92rem;
+      resize: vertical;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      outline: none;
+    }
+
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.08);
+    }
+
+    textarea::placeholder, input::placeholder {
+      color: var(--muted);
+    }
+
+    textarea { min-height: 110px; }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      padding: 12px 22px;
+      border-radius: 12px;
+      border: none;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.25s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #060912;
+      flex: 1;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(56,189,248,0.3);
+    }
+
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(99,179,237,0.25);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    /* Questions */
+    .questions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .question-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .q-label {
+      font-size: 1rem;
+      color: #ffffff;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+    }
+
+    /* Result area */
+    .result-box {
+      background: rgba(52,211,153,0.04);
+      border: 1px solid rgba(52,211,153,0.15);
+      border-radius: 12px;
+      padding: 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      color: var(--text);
+      min-height: 120px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Copy button */
+    .copy-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    /* Loading spinner */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(6,9,18,0.3);
+      border-top-color: #060912;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Section visibility */
+    .section { display: none; }
+    .section.visible {
+      display: block;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--accent3);
+      color: #060912;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 10px 24px;
+      border-radius: 30px;
+      transition: transform 0.3s ease;
+      z-index: 999;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Footer */
+    footer { display: none; }
+
+    /* Mic active */
+    .mic-active { animation: pulse 1s ease infinite; }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(56,189,248,0.4); }
+      50% { box-shadow: 0 0 0 8px rgba(56,189,248,0); }
+    }
+
+    /* API key input */
+    .api-section {
+      animation: fadeUp 0.8s 0.1s ease both;
+    }
+
+    .api-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .api-hint a { color: var(--accent); text-decoration: none; }
+    .api-hint a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="wrapper">
+
+  <header>
+    <h1>Prompt Enhancer</h1>
+    <p class="subtitle">Transform rough ideas into powerful, structured prompts</p>
+  </header>
+
+  <!-- Steps bar -->
+  <div class="steps-bar" id="stepsBar">
+    <div class="step-item">
+      <div class="step-dot active" id="dot1">1</div>
+      <span class="step-label active" id="lbl1">Idea</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-dot" id="dot2">2</div>
+      <span class="step-label" id="lbl2">Refine</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-dot" id="dot3">3</div>
+      <span class="step-label" id="lbl3">Forge</span>
+    </div>
+  </div>
+
+
+
+  <!-- Step 1: Prompt Input -->
+  <div class="card" id="step1Card">
+    <div class="card-label">Your Idea</div>
+    <textarea id="rawPrompt" placeholder="e.g. I want to write a TikTok script about AI tools for students..."></textarea>
+    <div class="btn-row">
+      <button class="btn-primary" id="genQBtn" onclick="generateQuestions()">
+        ✨ Generate Perfect Prompt →
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 2: Questions -->
+  <div class="card section" id="step2Card">
+    <div class="card-label">Smart Questions</div>
+    <div class="questions-list" id="questionsList"></div>
+    <div class="btn-row" style="margin-top:20px;">
+      <button class="btn-ghost" onclick="goBack()">← Back</button>
+      <button class="btn-primary" id="forgeBtn" onclick="forgePrompt()">
+        🚀 Forge My Prompt
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 3: Result -->
+  <div class="card section" id="step3Card">
+    <div class="card-label">Your Forged Prompt</div>
+    <div class="result-box" id="resultBox">Your enhanced prompt will appear here...</div>
+    <div class="copy-row">
+      <button class="btn-secondary" onclick="copyResult()" style="font-size:0.82rem; padding:9px 18px;">
+        📋 Copy Prompt
+      </button>
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn-ghost" onclick="resetAll()">↩ Start Over</button>
+    </div>
+  </div>
+
+  <footer>
+    Powered by <span>Claude AI</span> · Built by <span>Eyad Shaaban</span>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast">✓ Copied!</div>
+
+<script>
+  // ── Config — Replace with your Claude API Key ──────────────
+  window.CLAUDE_API_KEY = 'YOUR_API_KEY_HERE';
+
+  let recognition = null;
+  let isListening = false;
+  let questions = [];
+
+  // ── Helpers ──────────────────────────────────────────────
+  function apiKey() {
+    return window.CLAUDE_API_KEY || '';
+  }
+
+  function setStep(n) {
+    ['step1Card','step2Card','step3Card'].forEach((id,i) => {
+      document.getElementById(id).classList.toggle('visible', i === n-1);
+      if (i < n-1) { document.getElementById(id).classList.remove('visible'); }
+    });
+    // step1 always visible
+    document.getElementById('step1Card').classList.remove('section');
+
+    // update dots
+    for (let i = 1; i <= 3; i++) {
+      const dot = document.getElementById('dot'+i);
+      const lbl = document.getElementById('lbl'+i);
+      dot.className = 'step-dot' + (i < n ? ' done' : i === n ? ' active' : '');
+      lbl.className = 'step-label' + (i < n ? ' done' : i === n ? ' active' : '');
+      if (i < n) dot.textContent = '✓';
+      else dot.textContent = i;
+    }
+  }
+
+  function showToast(msg = '✓ Copied!') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function setLoading(btnId, loading, originalHTML) {
+    const btn = document.getElementById(btnId);
+    if (loading) {
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span> Working...`;
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = originalHTML;
+    }
+  }
+
+  // ── Claude API ────────────────────────────────────────────
+  async function callClaude(userMessage) {
+    const key = apiKey();
+    if (!key) {
+      alert('Please enter your Claude API key first.');
+      return null;
+    }
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: userMessage }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      alert('API Error: ' + (err.error?.message || JSON.stringify(err)));
+      return null;
+    }
+
+    const data = await res.json();
+    return data.content[0].text;
+  }
+
+  // ── Step 1: Generate Questions ────────────────────────────
+  async function generateQuestions() {
+    const raw = document.getElementById('rawPrompt').value.trim();
+    if (!raw) { alert('Please write your idea first!'); return; }
+
+    setLoading('genQBtn', true, 'Generate Smart Questions →');
+
+    const reply = await callClaude(`
+You are a prompt engineering expert. The user has a rough idea they want to turn into a powerful AI prompt.
+
+Their idea: "${raw}"
+
+Generate exactly 4 short, smart clarifying questions that will help improve their prompt. 
+Return ONLY a numbered list like:
+1. Question one?
+2. Question two?
+3. Question three?
+4. Question four?
+
+No intro, no explanation, just the 4 questions.
+    `.trim());
+
+    setLoading('genQBtn', false, '✨ Generate Perfect Prompt →');
+    if (!reply) return;
+
+    // Parse questions
+    questions = reply.split('\n')
+      .filter(l => l.match(/^\d+\./))
+      .map(l => l.replace(/^\d+\.\s*/, '').trim());
+
+    const list = document.getElementById('questionsList');
+    list.innerHTML = '';
+    questions.forEach((q, i) => {
+      list.innerHTML += `
+        <div class="question-item">
+          <label class="q-label">Q${i+1}. ${q}</label>
+          <input type="text" id="ans${i}" placeholder="Your answer..." />
+        </div>
+      `;
+    });
+
+    document.getElementById('step2Card').classList.add('section', 'visible');
+    document.getElementById('step2Card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setStep(2);
+  }
+
+  // ── Step 2: Forge Prompt ──────────────────────────────────
+  async function forgePrompt() {
+    const raw = document.getElementById('rawPrompt').value.trim();
+    const answers = questions.map((q, i) => {
+      const a = document.getElementById('ans'+i)?.value.trim() || '(no answer)';
+      return `Q: ${q}\nA: ${a}`;
+    }).join('\n\n');
+
+    setLoading('forgeBtn', true, '🚀 Forge My Prompt');
+
+    const reply = await callClaude(`
+You are a world-class prompt engineer. Your job is to create the most powerful, structured, and effective AI prompt based on the user's idea and their answers.
+
+Original idea: "${raw}"
+
+Clarifying answers:
+${answers}
+
+Create a professional, detailed, and highly effective prompt that:
+- Has a clear role/persona for the AI
+- Includes specific context and constraints
+- Defines the exact output format
+- Uses clear, direct language
+- Is immediately usable in any AI system
+
+Return ONLY the final prompt, nothing else. No explanation, no intro. Just the ready-to-use prompt.
+    `.trim());
+
+    setLoading('forgeBtn', false, '🚀 Forge My Prompt');
+    if (!reply) return;
+
+    document.getElementById('resultBox').textContent = reply;
+    document.getElementById('step3Card').classList.add('section', 'visible');
+    document.getElementById('step3Card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setStep(3);
+  }
+
+  // ── Utility ───────────────────────────────────────────────
+  function goBack() {
+    document.getElementById('step2Card').classList.remove('visible');
+    setStep(1);
+    document.getElementById('step1Card').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function resetAll() {
+    document.getElementById('rawPrompt').value = '';
+    document.getElementById('resultBox').textContent = 'Your enhanced prompt will appear here...';
+    document.getElementById('step2Card').classList.remove('visible');
+    document.getElementById('step3Card').classList.remove('visible');
+    setStep(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function copyResult() {
+    const text = document.getElementById('resultBox').innerText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast('✓ Prompt Copied!'));
+    } else {
+      // fallback for mobile
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); showToast('✓ Prompt Copied!'); } catch(e) { showToast('Copy manually!'); }
+      document.body.removeChild(ta);
+    }
+  }
+
+  // ── Voice Input ───────────────────────────────────────────
+  function toggleMic() {
+    if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+      alert('Voice input not supported in this browser. Try Chrome!');
+      return;
+    }
+
+    if (isListening) {
+      recognition?.stop();
+      return;
+    }
+
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SR();
+    recognition.lang = 'ar-EG';
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      isListening = true;
+      document.getElementById('micBtn').innerHTML = '🔴 Listening...';
+      document.getElementById('micBtn').classList.add('mic-active');
+    };
+
+    recognition.onresult = (e) => {
+      const transcript = e.results[0][0].transcript;
+      document.getElementById('rawPrompt').value += (document.getElementById('rawPrompt').value ? ' ' : '') + transcript;
+    };
+
+    recognition.onend = () => {
+      isListening = false;
+      document.getElementById('micBtn').innerHTML = '🎤 Speak';
+      document.getElementById('micBtn').classList.remove('mic-active');
+    };
+
+    recognition.start();
+  }
+
+  // Init
+  setStep(1);
+</script>
+</body>
+</html>
